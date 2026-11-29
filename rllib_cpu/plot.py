@@ -12,8 +12,13 @@ def main():
     parser.add_argument("--run", type=Path, required=True)
     args = parser.parse_args()
     run = args.run
+
+    # 读取原始结果绘制
     df = pd.read_csv(run / "evaluation.csv")
     mean = df.groupby("year").mean(numeric_only=True)
+
+    # 开启画布
+    # === 绘制 环境状态部分 ====
     fig, axes = plt.subplots(2, 3, figsize=(15, 8), constrained_layout=True)
     for ax, (key, label) in zip(axes.flat, [("temperature", "Atmospheric temperature anomaly (C)"),
             ("carbon_atmosphere", "Atmospheric carbon (model units)"), ("gross_output", "Global gross output (model units)"),
@@ -26,6 +31,8 @@ def main():
         ax.grid(alpha=0.25)
     fig.savefig(run / "analysis.png", dpi=160)
     plt.close(fig)
+
+    # === 大家的动作 === 另一个维度绘制
     regions = pd.read_csv(run / "regions.csv")
     fig, ax = plt.subplots(figsize=(11, 6), constrained_layout=True)
     for region, group in regions.groupby("region_id"):
@@ -35,6 +42,8 @@ def main():
     ax.legend(title="Region ID", ncol=5, fontsize=7)
     fig.savefig(run / "regional_mitigation.png", dpi=160)
     plt.close(fig)
+
+    # === 关于训练曲线过程的绘制 ===
     training = pd.read_csv(run / "training.csv")
     fig, ax = plt.subplots(figsize=(8, 4), constrained_layout=True)
     ax.plot(training.iteration, training.episode_reward_mean, marker="o")

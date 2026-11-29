@@ -1,0 +1,70 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "RICE GPU：训练（模块启动）",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": false,
+      "module": "rllib_cpu.train",
+      "args": [
+        "--config",
+        "configs/gpu.yaml",
+        "--iterations",
+        "1",
+        "--output",
+        "${input:trainingOutput}"
+      ]
+    },
+    {
+      "name": "RICE：评估已训练模型",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": false,
+      "module": "rllib_cpu.evaluate",
+      "args": [
+        "--run",
+        "${input:existingRun}",
+        "--episodes",
+        "1"
+      ]
+    },
+    {
+      "name": "RICE：绘图",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "subProcess": false,
+      "module": "rllib_cpu.plot",
+      "args": [
+        "--run",
+        "${input:existingRun}"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "trainingOutput",
+      "type": "promptString",
+      "description": "新训练结果目录（必须尚不存在；重复调试请换名称）",
+      "default": "runs/debug_run"
+    },
+    {
+      "id": "existingRun",
+      "type": "promptString",
+      "description": "已有模型的实验目录",
+      "default": "runs/gpu_smoke"
+    }
+  ]
+}

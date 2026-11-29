@@ -1,11 +1,11 @@
 [project]
-name = "rice-rllib-cpu"
+name = "rice-rllib-gpu"
 version = "0.1.0"
-description = "RICE-N CPU multi-agent climate cooperation research"
+description = "RICE-N GPU multi-agent climate cooperation research"
 requires-python = ">=3.10,<3.11"
 dependencies = [
   "ray[rllib]==2.40.0",
-  "torch==2.5.1",
+  "torch==2.7.1",
   "numpy==1.26.4",
   "pyarrow==17.0.0",
   "PyYAML==6.0.2",
@@ -15,13 +15,19 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = { index = "pytorch-cu128" }
 
 [[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
 explicit = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[dependency-groups]
+analysis = [
+    "jupyterlab>=4.6.6",
+    "nbclient>=0.11.0",
+]

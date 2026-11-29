@@ -1,0 +1,17 @@
+# 实验一：原始地区参数、本地消费效用奖励；seed=42。
+# 两组按相同经济经历对齐采样预算：400 活动步或 1200 三阶段环境步。
+# 每个经济周期的折扣均为 0.92：谈判组每步 gamma 的三次方为 0.92。
+# iterations=200 是起始预算，不代表保证收敛。
+seed: 42
+iterations: 200
+num_cpus: 2
+num_gpus: 1
+env:
+  num_discrete_action_levels: 10
+  negotiation_on: false
+training:
+  train_batch_size: 400
+  minibatch_size: 128
+  num_epochs: 5
+  lr: 0.0005
+  gamma: 0.92

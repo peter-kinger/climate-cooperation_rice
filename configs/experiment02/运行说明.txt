@@ -1,0 +1,29 @@
+实验二：初始资本再配置
+
+一个实验使用同一个 env.capital_redistribution_lambda，范围 0~1。
+0=原始资本；0.5=人均资本偏离全球平均值的距离减半；1=人均资本相同。
+该参数只在初始化时应用一次；不会修改 region_yamls 文件。
+
+配置：
+B0 无谈判：configs/experiment02/no_negotiation_lambda05.yaml
+B1 有谈判：configs/experiment02/bilateral_lambda05.yaml
+均沿用实验一长训练参数，seed=42、1000 次迭代；这不是收敛保证。
+
+在项目根目录分别运行：
+uv run python -m rllib_cpu.train --config configs/experiment02/no_negotiation_lambda05.yaml --output runs/exp02_no_lambda05_seed42
+uv run python -m rllib_cpu.train --config configs/experiment02/bilateral_lambda05.yaml --output runs/exp02_yes_lambda05_seed42
+
+训练完成后：
+uv run python -m rllib_cpu.evaluate --run runs/exp02_no_lambda05_seed42 --episodes 1
+uv run python -m rllib_cpu.evaluate --run runs/exp02_yes_lambda05_seed42 --episodes 1
+
+首次试跑可额外加 --iterations 1，且输出到不同的 test 目录。
+需要结束提醒时，可用 train_notify.ps1 传入同样的 -Config 和 -RunDir。
+修改 lambda 或 seed 后必须换输出目录重新训练，不要修改旧实验 runs 下保存的 config.yaml。
+
+分析：
+先比较 B0、B1；再对照相同 seed 和预算的实验一 A0、A1。
+重点是比较两种资本配置下的“有无谈判差距”，不要只比较 A1、B1。
+initial_capital_comparison.csv 展示每个地区参数文件及原始 / 新资本、人均资本。
+CSV 的人均资本使用模型资本除以模型人口，仅用于模型内部比较，不直接标为现实货币。
+当前评估仍不含完整谈判日志与累计排放，需要另行扩展后才能完成这些分析。
