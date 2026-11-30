@@ -1,6 +1,6 @@
 # RICE-N：RLlib GPU 独立版
 
-本分支 `rllib-gpu-standalone` 从当前 CPU 项目复制，保留实验一、二、三、地区参数、评估和 Notebook。原 CPU 目录及历史 runs 不受影响；两个目录属于同一个 Git 仓库的不同 worktree。
+本分支提供 CUDA 训练，包含三组研究实验的配置、地区参数、评估工具和通用分析笔记本。CPU 安装及实验专用分析入口见 [CPU 分支](https://github.com/peter-kinger/climate-cooperation_rice/tree/rllib-cpu-standalone)。
 
 GPU 用于共享 PPO 策略网络；Python/NumPy 气候经济环境仍由 CPU 计算。本版保留 `rllib_cpu` 包名以兼容已有命令和检查点，**包名不代表本分支仍是 CPU 训练**。启动时会显示 `Policy network device: cuda:0`。
 
@@ -10,10 +10,9 @@ GPU 用于共享 PPO 策略网络；Python/NumPy 气候经济环境仍由 CPU �
 
 ## 安装和检查
 
-在 PowerShell 中进入 GPU 项目：
+在 GPU 分支的项目根目录运行：
 
 ```powershell
-Set-Location -LiteralPath 'F:\BaiduSyncdisk-mu\Project ITP\tool-for-scientific-research\1_RICE_N_original\branch_gpu_standalone_climate-cooperation_rice'
 uv sync --locked --group analysis
 uv run python -m rllib_cpu.check_gpu
 uv run python -m pytest -q
@@ -54,11 +53,11 @@ uv run python -m rllib_cpu.train --config configs/experiment01/no_negotiation_lo
 uv run python -m rllib_cpu.train --config configs/experiment01/bilateral_long.yaml --output runs/exp01_yes_gpu_seed42
 ```
 
-- 实验一：`configs/experiment01/`，比较有无约束性谈判。
-- 实验二：`configs/experiment02/`，`capital_redistribution_lambda: 0.5` 在初始化时调整资本配置，不修改磁盘上的地区 YAML。
-- 实验三：`configs/experiment03/`，`social_preference_beta: 0.5` 混合他区平均效用；原始 utility 仍单独导出。
+- 实验一在 [experiment01](configs/experiment01/) 中配置，比较无谈判与双边谈判及承诺执行。
+- 实验二在 [experiment02](configs/experiment02/) 中配置。`capital_redistribution_lambda: 0.5` 保持全球初始资本总量，将各地区人均初始资本向全球平均值拉近一半。
+- 实验三在 [experiment03](configs/experiment03/) 中配置。`social_preference_beta: 0.5` 将其他地区平均效用的一半加到本地区效用上，供 PPO 训练。
 
-正式实验结束后，对相应目录运行同样的 evaluate 和 plot 命令，并修改 Notebook 的 RUN、COMPARE_RUN。建议先串行运行；多个进程使用同一张 GPU 会争用显存和计算资源。不同设备的浮点差异可能导致学习轨迹不同，CPU/GPU 结果不要求逐位一致。
+正式实验结束后，对各目录运行相同的评估和绘图命令，再在通用笔记本中设置 `RUN` 和 `COMPARE_RUN`。GPU 实验宜串行运行。比较 CPU 与 GPU 结果时，记录设备、随机种子、完整经济回合预算和评估方式。
 
 训练仍然**只在正常完成全部迭代后保存 checkpoint**，尚无周期保存或断点续训；直接终止进程可能丢失当前策略。完成提示可用 `train_notify.ps1` 包装训练命令。
 
@@ -88,6 +87,8 @@ num_gpus: 1  # GPU 数量
 
 每个新实验在 `runs/<名称>/` 中保存 config.yaml、training.csv、checkpoint/；评估再生成 evaluation.csv、regions.csv、summary.json、trajectory_*.npz；绘图生成 analysis.png、regional_mitigation.png、training.png。runs、虚拟环境和生成图片不提交到 Git。
 
-`utility` 是原始当期经济效用；`reward` 是含社会偏好的训练奖励。beta=0 时二者相同。评估默认不探索，重复确定性回合不等于独立实验种子。
+`utility` 是原始当期消费效用。`reward` 是加入社会偏好后的训练奖励，β = 0 时等于原始效用。跨 β 比较用原始效用。评估默认执行确定性策略，添加 `--explore` 可对固定策略的动作分布采样。
+
+本机 CUDA 检查、训练与检查点恢复记录见 [GPU 验证记录](docs/gpu_verification.md)。
 
 本项目是基于原作者环境的 RLlib PPO 改造，所有地区共享网络参数；不是原论文训练结果的直接复现，也不是带集中式全局 critic 的 MAPPO。
