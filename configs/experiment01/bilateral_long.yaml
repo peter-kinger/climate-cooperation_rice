@@ -1,0 +1,15 @@
+# 实验一长训练：1000 次 PPO 迭代，约 20000 个完整回合的采样量。
+# 这是训练预算，不是收敛保证；不改变原有预实验配置。
+# 两组按经济经历和经济周期折扣对齐，而不是按计算耗时对齐。
+seed: 42
+iterations: 300
+num_cpus: 2
+env:
+  num_discrete_action_levels: 10
+  negotiation_on: true
+training:
+  train_batch_size: 1200
+  minibatch_size: 128
+  num_epochs: 5
+  lr: 0.0005
+  gamma: 0.972588826218856

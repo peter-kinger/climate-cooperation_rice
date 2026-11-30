@@ -1,0 +1,35 @@
+实验三：社会偏好与谈判
+
+新增参数 env.social_preference_beta，默认 0。
+r_i = u_i + beta * mean(u_j, j != i)。所有地区使用同一 beta。
+只改 reward_all_regions；get_utility、utility_all_regions 与 social_welfare 均保持原定义。
+C0/C1 的资本再配置 lambda 固定为 0，避免混入实验二。
+
+正式训练（配置沿用实验一长训练，1000 次迭代，不保证收敛）：
+uv run python -m rllib_cpu.train --config configs/experiment03/no_negotiation_beta05.yaml --output runs/exp03_no_beta05_seed42
+uv run python -m rllib_cpu.train --config configs/experiment03/bilateral_beta05.yaml --output runs/exp03_yes_beta05_seed42
+
+评估：
+uv run python -m rllib_cpu.evaluate --run runs/exp03_no_beta05_seed42 --episodes 1
+uv run python -m rllib_cpu.evaluate --run runs/exp03_yes_beta05_seed42 --episodes 1
+
+输出：
+regions.csv 的 utility 是原始效用，reward 是混合训练奖励。
+evaluation.csv 的 utility 是原始全球效用，training_reward 是混合奖励总和。
+summary.json 的 mean_total_utility 是原始回合效用；mean_total_reward 是混合回合奖励。
+不同 beta 的经济评价应使用原始效用，不直接比较混合训练奖励。
+
+三组关系：
+A0/A1：lambda=0、beta=0，无/有谈判。
+B0/B1：lambda=0.5、beta=0，无/有谈判。
+C0/C1：lambda=0、beta=0.5，无/有谈判。
+实验三比较 C0-C1 的排放差与 A0-A1 的排放差，并结合原始消费效用解释。
+现有评估尚未完整导出累计排放和谈判协议，相关机制分析仍需补充日志。
+
+改动位置：
+rice.py：Rice.__init__ 接收 beta；活动模块在全部地区 utility 计算后统一生成 reward。
+rllib_cpu/evaluate.py：分别导出 utility 和 reward，保留原始效用评价口径。
+configs/experiment03：实验配置与本说明。
+tests/test_social_preference.py：奖励公式与原经济动态不变的测试。
+
+不要通过修改旧实验保存的 config.yaml 更换 beta；请在新配置下独立训练并使用新目录。

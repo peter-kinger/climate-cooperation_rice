@@ -64,6 +64,8 @@ class Rice:
         self,
         num_discrete_action_levels=10,  # the number of discrete levels for actions, > 1
         negotiation_on=False,  # If True then negotiation is on, else off
+        capital_redistribution_lambda=0.0,  # 全部地区共用的初始资本再配置强度
+        social_preference_beta=0.0,  # 实验三：对其他地区平均原始效用的权重
     ):
         """TODO : init docstring"""
         assert (
@@ -74,15 +76,34 @@ class Rice:
         self.float_dtype = np.float32
         self.int_dtype = np.int32
 
+        # beta=0 沿用原奖励；beta>0 只改变学习目标，不改消费效用公式。
+        self.social_preference_beta = float(social_preference_beta)
+        if not np.isfinite(self.social_preference_beta) or self.social_preference_beta < 0:
+            raise ValueError("social_preference_beta must be finite and nonnegative")
+
         # Constants
         params, num_regions = set_rice_params(
             os.path.join(_PUBLIC_REPO_DIR, "region_yamls"),
         )
-        # TODO : add to yaml
-        self.balance_interest_rate = 0.1
+        # 实验二：只在初始化时再配置资本，不修改磁盘上的地区参数文件。
+        # lambda=0 保留原始分布；lambda=1 按人口分配，人均初始资本相同。
+        # 在合并常量前修改 xK_0，保证初始状态和依赖初始资本的公式使用同一设定。
+        self.capital_redistribution_lambda = float(capital_redistribution_lambda)
+        if not 0.0 <= self.capital_redistribution_lambda <= 1.0:
+            raise ValueError("capital_redistribution_lambda must be between 0 and 1")
+        if self.capital_redistribution_lambda > 0.0:
+            capital = np.asarray(params["_RICE_CONSTANT"]["xK_0"], dtype=np.float64)
+            population = np.asarray(params["_RICE_CONSTANT"]["xL_0"], dtype=np.float64)
+            target_capital = capital.sum() * population / population.sum()
+            weight = self.capital_redistribution_lambda
+            params["_RICE_CONSTANT"]["xK_0"] = (
+                (1.0 - weight) * capital + weight * target_capital
+            ).tolist()
 
+
+        self.balance_interest_rate = params["_DICE_CONSTANT"]["balance_interest_rate"]
         self.num_regions = num_regions
-        self.rice_constant = params["_RICE_CONSTANT"]
+        self.rice_constant = params["_RICE_CONSTANT"] # 更改了相关参数的加载部分；
         self.dice_constant = params["_DICE_CONSTANT"]
         self.all_constants = self.concatenate_world_and_regional_params(
             self.dice_constant, self.rice_constant
@@ -185,6 +206,7 @@ class Rice:
 
         constants = self.all_constants
 
+        # 就是记录全局变化了多少量的 ...
         self.set_global_state(
             key="global_temperature",
             value=np.array(
@@ -361,6 +383,9 @@ class Rice:
         self.set_global_state(
             "timestep", self.timestep, self.timestep, dtype=self.int_dtype
         )
+
+        # 关键的新增机制部分
+        # 如果属于谈判，也需要加入观测，如果没有就算了
         if self.negotiation_on:
             # Note: The '+1` below is for the climate_and_economy_simulation_step
             self.stage = self.timestep % (self.num_negotiation_stages + 1)
@@ -610,7 +635,7 @@ class Rice:
                 for region_id in range(self.num_regions)
             ]
         )
-        
+
         # Force set the evaluation for own proposal to reject
         for region_id in range(self.num_regions):
             proposal_decisions[region_id, region_id] = 0
@@ -980,12 +1005,19 @@ class Rice:
                 self.timestep,
                 region_id=region_id,
             )
-            self.set_global_state(
-                "reward_all_regions",
-                utility,
-                self.timestep,
-                region_id=region_id,
-            )
+
+        # 实验三：等所有地区本期原始效用计算完，再统一生成训练奖励。
+        # 不能在上面的地区循环中计算他区均值，否则可能读到尚未更新的旧效用。
+        utilities = self.get_global_state("utility_all_regions")
+        rewards = utilities.copy()
+        if self.social_preference_beta > 0:
+            utilities_for_mean = utilities.astype(np.float64)
+            others_mean = (
+                utilities_for_mean.sum() - utilities_for_mean
+            ) / (self.num_regions - 1)
+            rewards = utilities + self.social_preference_beta * others_mean
+        self.set_global_state("reward_all_regions", rewards, self.timestep)
+        # utility_all_regions、social_welfare_all_regions 仍记录原始经济效用。
 
         # Update gov balance
         for region_id in range(self.num_regions):
@@ -1169,6 +1201,7 @@ class Rice:
         info = {}
         return obs, rew, done, info
 
+    # 用来记录全局状态
     def set_global_state(
         self, key=None, value=None, timestep=None, norm=None, region_id=None, dtype=None
     ):
@@ -1222,6 +1255,7 @@ class Rice:
 
     def get_global_state(self, key=None, timestep=None, region_id=None):
         assert key in self.global_state, f"Invalid key '{key}' in global state!"
+        # 根据 timestep 来取值
         if timestep is None:
             timestep = self.timestep
         if region_id is None:

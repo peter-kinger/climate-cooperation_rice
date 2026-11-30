@@ -1,0 +1,15 @@
+实验二第一轮 无谈判资本再配置筛选
+
+五组 λ 为 0、0.25、0.5、0.75、1。每组从头训练 300 次 PPO 迭代，seed 均为 42。当前是一轮单种子探索。
+
+在项目根目录打开 PowerShell，依次训练并采用同样的确定性评估口径：
+
+foreach ($tag in '000','025','050','075','100') {
+    $run = "runs/exp02_screen_seed42_i300/lambda$tag"
+    uv run python -m rllib_cpu.train --config "configs/experiment02/screening_round1/no_negotiation_lambda${tag}_seed42.yaml" --output $run
+    if ($LASTEXITCODE -ne 0) { break }
+    uv run python -m rllib_cpu.evaluate --run $run --episodes 1
+    if ($LASTEXITCODE -ne 0) { break }
+}
+
+重跑时换新的输出根目录。λ=0 组也按 300 次迭代训练，用于和其他筛选组对齐预算。

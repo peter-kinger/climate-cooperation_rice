@@ -1,0 +1,14 @@
+# 实验二：只改变初始资本分布，lambda=0.5；其余配置沿用实验一。
+seed: 42
+iterations: 300
+num_cpus: 2
+env:
+  num_discrete_action_levels: 10
+  negotiation_on: true
+  capital_redistribution_lambda: 0.5
+training:
+  train_batch_size: 1200
+  minibatch_size: 128
+  num_epochs: 5
+  lr: 0.0005
+  gamma: 0.972588826218856
